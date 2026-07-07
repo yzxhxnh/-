@@ -1,0 +1,828 @@
+/* ============================================================
+   概率统计期末急救舱 v2.1 · 移动优先
+   设计语言：
+   - 纸感底色 + 三色语义（红=急救/薄弱 / 黄=补强 / 绿=掌握）
+   - 手机友好：断点 720px 以下单列 + 44px 触控区
+   - 公式不溢出 / 长中文标题自动换行
+   ============================================================ */
+
+:root {
+  --paper: #f5efe2;
+  --paper-deep: #ebe2cc;
+  --ink: #1d1a14;
+  --muted: #6b6354;
+  --line: #d8cdb4;
+  --red: #c8362f;
+  --red-soft: #f7d8d4;
+  --amber: #c98712;
+  --amber-soft: #f8e7c4;
+  --green: #3b6e3a;
+  --green-soft: #d8e7d6;
+  --teal: #2f6b6e;
+  --teal-soft: #d6e7e7;
+  --blue: #2c4a78;
+  --gold: #b8881e;
+  --white: #fffaf0;
+  --shadow: 0 6px 16px rgba(29, 26, 20, 0.08);
+  --shadow-lg: 0 12px 28px rgba(29, 26, 20, 0.14);
+  --font-display: "LXGW WenKai", "STKaiti", "KaiTi", "楷体", serif;
+  --font-body: "LXGW WenKai", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 17px;
+  line-height: 1.6;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  min-height: 100vh;
+}
+
+button { font-family: inherit; }
+
+code, .formula-item code {
+  font-family: "Cambria Math", "STIX Two Math", "Times New Roman", serif;
+  word-break: break-all;
+  overflow-wrap: anywhere;
+}
+
+/* ============== 分诊台 Landing ============== */
+.triage {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 28px 16px 40px;
+}
+
+.triage-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 28px;
+}
+.triage-head h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 24px;
+  letter-spacing: 1px;
+  line-height: 1.3;
+}
+.triage-head p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.brand-mark {
+  width: 52px; height: 52px;
+  display: grid; place-items: center;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--font-display);
+  font-size: 26px;
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  flex-shrink: 0;
+}
+
+.triage-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+}
+
+/* 场景卡：手机也要 44px+ 触控区 */
+.scenario-card {
+  position: relative;
+  background: var(--white);
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  padding: 18px 16px 16px;
+  text-align: left;
+  cursor: pointer;
+  transition: transform .15s ease, box-shadow .2s ease, border-color .2s ease;
+  box-shadow: var(--shadow);
+  min-height: 160px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+.scenario-card:active { transform: scale(0.98); }
+.scenario-card:hover, .scenario-card:focus-visible {
+  outline: none;
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lg);
+  border-color: var(--ink);
+}
+
+.scenario-card .level {
+  font-family: var(--font-display);
+  font-size: 12px;
+  letter-spacing: 2px;
+  color: var(--muted);
+}
+.scenario-card h2 {
+  margin: 2px 0 4px;
+  font-family: var(--font-display);
+  font-size: 18px;
+  letter-spacing: 1px;
+  line-height: 1.3;
+}
+.scenario-card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.scenario-card .duration {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: var(--ink);
+}
+.scenario-card .duration strong {
+  font-family: var(--font-display);
+  font-size: 15px;
+  letter-spacing: 1px;
+}
+
+.scenario-card[data-level="A"] { border-color: var(--red); }
+.scenario-card[data-level="A"] .level { color: var(--red); }
+.scenario-card[data-level="B"] { border-color: var(--amber); }
+.scenario-card[data-level="B"] .level { color: var(--amber); }
+.scenario-card[data-level="C"] { border-color: var(--blue); }
+.scenario-card[data-level="C"] .level { color: var(--blue); }
+.scenario-card[data-level="D"] { border-color: var(--green); }
+.scenario-card[data-level="D"] .level { color: var(--green); }
+
+/* ============== 快捷入口（60 分必背 / 错题本）============== */
+.quick-entries {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-top: 18px;
+}
+.quick-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--paper-deep);
+  border: 1.5px dashed var(--line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  cursor: pointer;
+  text-align: left;
+  min-height: 56px;
+  transition: background .15s, border-color .15s;
+  width: 100%;
+}
+.quick-card:active { background: var(--amber-soft); }
+.quick-card:hover { border-color: var(--ink); }
+.quick-card .quick-icon {
+  font-size: 22px;
+  flex-shrink: 0;
+}
+.quick-card .quick-text strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 15px;
+  color: var(--ink);
+  letter-spacing: 1px;
+  margin-bottom: 2px;
+}
+.quick-card .quick-text small {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.3;
+}
+
+.triage-foot {
+  margin-top: 28px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.triage-tip {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* ============== 按钮（44px 触控区）============== */
+.ghost-btn {
+  background: transparent;
+  border: 1.5px solid var(--line);
+  color: var(--ink);
+  padding: 11px 16px;
+  border-radius: 999px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background .15s ease, border-color .15s ease;
+  min-height: 44px;
+}
+.ghost-btn:hover, .ghost-btn:focus-visible {
+  background: var(--white);
+  border-color: var(--ink);
+  outline: none;
+}
+
+.primary-btn {
+  background: var(--ink);
+  color: var(--paper);
+  border: none;
+  padding: 13px 22px;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .15s ease, transform .1s ease;
+  min-height: 44px;
+}
+.primary-btn:hover, .primary-btn:focus-visible { background: var(--red); outline: none; }
+.primary-btn:active { transform: scale(0.98); }
+.primary-btn[data-tone="amber"] { background: var(--amber); }
+.primary-btn[data-tone="amber"]:hover { background: #a06f0e; }
+.primary-btn[data-tone="green"] { background: var(--green); }
+.primary-btn[data-tone="green"]:hover { background: #2b5829; }
+
+.danger-btn {
+  background: transparent;
+  border: 1.5px solid var(--red);
+  color: var(--red);
+  padding: 11px 18px;
+  border-radius: 12px;
+  font-size: 14px;
+  cursor: pointer;
+  min-height: 44px;
+}
+.danger-btn:hover { background: var(--red-soft); }
+
+.icon-btn {
+  background: var(--white);
+  border: 1.5px solid var(--line);
+  width: 44px; height: 44px;
+  border-radius: 10px;
+  display: grid; place-items: center;
+  cursor: pointer;
+  font-size: 18px;
+  color: var(--ink);
+  transition: background .15s ease;
+}
+.icon-btn:hover { background: var(--paper-deep); }
+
+/* ============== 顶部条 ============== */
+.topbar {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  background: var(--white);
+  border-bottom: 2px solid var(--line);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+.scenario-tag {
+  font-family: var(--font-display);
+  font-size: 15px;
+  letter-spacing: 1px;
+  padding: 6px 12px;
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: 8px;
+  justify-self: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.timer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--paper-deep);
+  padding: 2px 6px 2px 12px;
+  border-radius: 999px;
+}
+.timer #timerDisplay {
+  font-family: var(--font-display);
+  font-size: 16px;
+  letter-spacing: 1px;
+}
+.timer select {
+  border: none;
+  background: transparent;
+  font-size: 12px;
+  font-family: inherit;
+  cursor: pointer;
+  padding: 4px;
+  max-width: 80px;
+}
+
+/* ============== 主布局：移动端单列 ============== */
+.layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+  padding: 14px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+/* ============== 侧栏雷达图 ============== */
+.sidebar {
+  background: var(--white);
+  border-radius: 14px;
+  padding: 16px;
+  box-shadow: var(--shadow);
+}
+.meter-panel {
+  border-bottom: 1px dashed var(--line);
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+}
+.meter-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 4px;
+  font-size: 14px;
+}
+.meter-top strong {
+  font-family: var(--font-display);
+  font-size: 22px;
+  color: var(--red);
+}
+.meter-tip {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.chapter-radar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.radar-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background .15s ease;
+  min-height: 36px;
+  background: var(--paper);
+  border: 1px solid transparent;
+}
+.radar-row:active { background: var(--paper-deep); }
+.radar-row.active { background: var(--ink); color: var(--paper); }
+.radar-row .dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: var(--green);
+  flex-shrink: 0;
+}
+.radar-row[data-state="warm"] .dot { background: var(--amber); }
+.radar-row[data-state="hot"] .dot { background: var(--red); }
+.radar-row .label {
+  font-size: 12px;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.radar-row .count {
+  font-family: var(--font-display);
+  font-size: 12px;
+  opacity: 0.7;
+  margin-left: auto;
+}
+
+/* ============== 主区任务卡 ============== */
+.stage {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.task-card {
+  background: var(--white);
+  border-radius: 14px;
+  padding: 18px;
+  box-shadow: var(--shadow);
+}
+.task-card .eyebrow {
+  font-size: 12px;
+  color: var(--muted);
+  letter-spacing: 1.5px;
+  margin: 0 0 6px;
+  text-transform: uppercase;
+}
+.task-card h2 {
+  margin: 0 0 12px;
+  font-family: var(--font-display);
+  font-size: 22px;
+  letter-spacing: 1px;
+  line-height: 1.3;
+}
+.task-card .lead {
+  font-size: 16px;
+  color: var(--ink);
+  margin: 0 0 14px;
+  line-height: 1.6;
+}
+
+.task-card .field { margin: 14px 0; }
+.task-card .field label {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 6px;
+  letter-spacing: 1px;
+}
+.task-card input[type="text"],
+.task-card input[type="search"],
+.task-card select,
+.task-card textarea {
+  width: 100%;
+  padding: 11px 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+  font-family: inherit;
+  font-size: 16px; /* 防止 iOS 自动放大 */
+  color: var(--ink);
+  min-height: 44px;
+}
+.task-card textarea { min-height: 80px; }
+.task-card input:focus,
+.task-card select:focus,
+.task-card textarea:focus {
+  outline: none;
+  border-color: var(--ink);
+  background: var(--white);
+}
+
+.task-card .pill-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+.task-card .pill {
+  padding: 8px 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  font-size: 13px;
+}
+.task-card .pill[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+
+.task-card .question-box {
+  background: var(--paper-deep);
+  border-left: 4px solid var(--teal);
+  padding: 14px 14px;
+  border-radius: 10px;
+  font-size: 15px;
+  line-height: 1.7;
+  margin: 12px 0;
+  word-break: break-word;
+}
+.task-card .question-box[data-type="hint"] {
+  border-left-color: var(--amber);
+  background: var(--amber-soft);
+}
+.task-card .question-box[data-type="answer"] {
+  border-left-color: var(--green);
+  background: var(--green-soft);
+  font-weight: 500;
+}
+.task-card .question-box[data-type="recap"] {
+  border-left-color: var(--red);
+  background: var(--red-soft);
+}
+
+.task-card .actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 18px;
+  flex-wrap: wrap;
+}
+.task-card .actions > button { flex: 1 1 auto; }
+
+.task-card .recap-grid {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  gap: 8px 14px;
+  margin: 12px 0;
+}
+.task-card .recap-grid strong {
+  font-family: var(--font-display);
+  color: var(--red);
+  letter-spacing: 1px;
+}
+
+.task-card .formula-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 12px 0;
+}
+.task-card .formula-item {
+  background: var(--paper);
+  border: 1.5px dashed var(--line);
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+.task-card .formula-item h4 {
+  margin: 0 0 4px;
+  font-family: var(--font-display);
+  font-size: 14px;
+  color: var(--teal);
+}
+.task-card .formula-item p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+  word-break: break-word;
+}
+
+.task-card .checklist {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.task-card .checklist li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--paper);
+  border: 1.5px solid var(--line);
+  cursor: pointer;
+  min-height: 44px;
+  transition: background .15s ease;
+}
+.task-card .checklist li[data-done="true"] {
+  background: var(--green-soft);
+  border-color: var(--green);
+}
+.task-card .checklist li[data-done="true"] .check::after {
+  content: "✓";
+  color: var(--green);
+  font-weight: bold;
+}
+.task-card .checklist .check {
+  width: 22px; height: 22px;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  display: grid; place-items: center;
+  font-size: 14px;
+  flex-shrink: 0;
+  background: var(--white);
+}
+
+.task-card .card-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  margin: 12px 0;
+}
+.task-card .template-card {
+  background: var(--paper);
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+.task-card .template-card h4 {
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-size: 15px;
+  color: var(--blue);
+}
+.task-card .template-card ol {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.task-card .template-card ol li { margin-bottom: 3px; }
+
+/* ============== 60 分必背（cheatsheet）============== */
+.cheatsheet-head { margin-bottom: 14px; }
+.section-title {
+  font-family: var(--font-display);
+  font-size: 17px;
+  letter-spacing: 1px;
+  color: var(--ink);
+  margin: 0 0 10px;
+  padding-bottom: 6px;
+  border-bottom: 1.5px dashed var(--line);
+}
+
+.tihuo-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tihuo-card {
+  background: var(--paper);
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.tihuo-card[open] {
+  border-color: var(--ink);
+  box-shadow: var(--shadow);
+}
+.tihuo-card > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  cursor: pointer;
+  min-height: 48px;
+}
+.tihuo-card > summary::-webkit-details-marker { display: none; }
+.tihuo-card > summary::after {
+  content: "›";
+  margin-left: auto;
+  font-size: 18px;
+  color: var(--muted);
+  transition: transform .15s;
+}
+.tihuo-card[open] > summary::after {
+  transform: rotate(90deg);
+  color: var(--ink);
+}
+.tihuo-num {
+  width: 24px; height: 24px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--paper);
+  display: grid; place-items: center;
+  font-family: var(--font-display);
+  font-size: 12px;
+  flex-shrink: 0;
+}
+.tihuo-card[open] .tihuo-num { background: var(--red); }
+.tihuo-card > summary strong {
+  font-size: 15px;
+  flex: 1 1 auto;
+  line-height: 1.4;
+}
+.tihuo-count {
+  font-size: 11px;
+  padding: 2px 8px;
+  background: var(--red-soft);
+  color: var(--red);
+  border-radius: 999px;
+  font-family: var(--font-display);
+}
+.tihuo-body { padding: 0 14px 12px; }
+.tihuo-row {
+  display: flex;
+  gap: 8px;
+  padding: 6px 0;
+  font-size: 13px;
+  line-height: 1.5;
+  border-top: 1px dashed var(--line);
+}
+.tihuo-row:first-child { border-top: none; }
+.tihuo-tag {
+  flex-shrink: 0;
+  width: 40px;
+  text-align: center;
+  padding: 2px 0;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  height: 22px;
+  line-height: 18px;
+  margin-top: 2px;
+}
+.tag-see { background: var(--teal-soft); color: var(--teal); }
+.tag-write { background: var(--green-soft); color: var(--green); }
+.tag-trap { background: var(--red-soft); color: var(--red); }
+.tihuo-filter-tip { margin: 4px 0 12px; }
+
+/* ============== 反例警示 ============== */
+.trap-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.trap-row {
+  background: var(--paper);
+  border-left: 4px solid var(--amber);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+.trap-wrong {
+  font-size: 13px;
+  color: var(--red);
+  margin-bottom: 4px;
+  line-height: 1.5;
+}
+.trap-right {
+  font-size: 13px;
+  color: var(--green);
+  line-height: 1.5;
+}
+
+/* ============== 底栏任务导航 ============== */
+.task-nav {
+  display: grid;
+  grid-template-columns: 56px 1fr 56px;
+  align-items: center;
+  gap: 10px;
+  background: var(--white);
+  border-radius: 14px;
+  padding: 10px 14px;
+  box-shadow: var(--shadow);
+  position: sticky;
+  bottom: 10px;
+}
+.task-nav #taskProgress {
+  font-family: var(--font-display);
+  font-size: 14px;
+  color: var(--muted);
+  letter-spacing: 2px;
+  text-align: center;
+}
+
+/* ============== 召回提示 ============== */
+.recall-toast {
+  position: fixed;
+  bottom: 80px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--red);
+  color: var(--white);
+  padding: 12px 18px;
+  border-radius: 12px;
+  box-shadow: var(--shadow-lg);
+  font-size: 14px;
+  max-width: calc(100% - 32px);
+  animation: slideIn .3s ease;
+  z-index: 50;
+}
+@keyframes slideIn {
+  from { transform: translate(-50%, 20px); opacity: 0; }
+  to { transform: translate(-50%, 0); opacity: 1; }
+}
+
+/* ============== 打印样式（cheatsheet 可带走）============== */
+@media print {
+  body { background: #fff; }
+  .topbar, .task-nav, .recall-toast, .quick-entries, .triage-foot, #triageView, .sidebar, .task-card .actions { display: none !important; }
+  .task-card { box-shadow: none; padding: 0; }
+  .tihuo-card { page-break-inside: avoid; border: 1px solid #ccc; }
+}
+
+/* ============== 平板 / 小电脑 ============== */
+@media (min-width: 720px) {
+  .triage { padding: 48px 24px; }
+  .triage-head h1 { font-size: 30px; }
+  .brand-mark { width: 64px; height: 64px; font-size: 30px; }
+  .triage-grid { gap: 18px; }
+  .scenario-card { padding: 24px 22px 20px; min-height: 200px; }
+  .scenario-card h2 { font-size: 22px; }
+  .scenario-card p { font-size: 14px; }
+  .chapter-radar { grid-template-columns: 1fr; }
+  .radar-row { padding: 8px 10px; min-height: 40px; }
+  .radar-row .label { font-size: 13px; }
+  .task-card { padding: 28px; }
+  .task-card h2 { font-size: 26px; }
+  .task-card .card-grid { grid-template-columns: repeat(2, 1fr); }
+  .quick-entries { gap: 14px; }
+}
+
+/* ============== 桌面 ============== */
+@media (min-width: 1050px) {
+  .layout { grid-template-columns: 280px 1fr; gap: 24px; padding: 24px; }
+  .sidebar { position: sticky; top: 24px; }
+  .scenario-card h2 { font-size: 26px; }
+}

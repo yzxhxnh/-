@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>概率统计期末急救舱</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body data-view="landing">
+    <!-- ============== 分诊台（Landing） ============== -->
+    <section class="triage" id="triageView" aria-label="场景选择">
+      <header class="triage-head">
+        <span class="brand-mark">P</span>
+        <div>
+          <h1>概率统计期末急救舱</h1>
+          <p>剩多少时间，就选哪张卡。</p>
+        </div>
+      </header>
+
+      <div class="triage-grid" id="triageGrid">
+        <!-- 由 JS 注入场景卡片 -->
+      </div>
+
+      <!-- 快捷入口：60 分必背 + 错题本 -->
+      <section class="quick-entries" aria-label="快捷入口">
+        <button class="quick-card" data-entry="cheatsheet" type="button">
+          <span class="quick-icon">⚡</span>
+          <span class="quick-text">
+            <strong>60 分必背</strong>
+            <small>12 套路 + 5 反例，一屏看完</small>
+          </span>
+        </button>
+        <button class="quick-card" data-entry="mistakes" type="button">
+          <span class="quick-icon">📒</span>
+          <span class="quick-text">
+            <strong>错题本</strong>
+            <small id="quickMistakeCount">还没有错题</small>
+          </span>
+        </button>
+      </section>
+
+      <footer class="triage-foot">
+        <button class="ghost-btn" id="openRadarBtn" type="button">看薄弱章节雷达</button>
+        <p class="triage-tip">选错了也能随时返回。</p>
+      </footer>
+    </section>
+
+    <!-- ============== 主舱（场景内） ============== -->
+    <div class="app-shell" id="appShell" hidden>
+      <!-- 顶部工具条：场景名 + 计时器 + 返回 -->
+      <header class="topbar">
+        <button class="ghost-btn" id="backToTriage" type="button" aria-label="返回分诊台">← 分诊台</button>
+        <div class="scenario-tag" id="scenarioTag">场景名</div>
+        <div class="timer" role="group" aria-label="本场景计时器">
+          <span id="timerDisplay">25:00</span>
+          <button class="icon-btn" id="startTimer" type="button" aria-label="开始或暂停计时">▶</button>
+          <button class="icon-btn" id="resetTimer" type="button" aria-label="重置计时">↺</button>
+          <select id="timerMode" aria-label="计时模式">
+            <option value="25">25 分钟</option>
+            <option value="50">50 分钟</option>
+            <option value="120">2 小时</option>
+          </select>
+        </div>
+      </header>
+
+      <div class="layout">
+        <!-- 侧栏：9 章热力 + 当前任务序号 -->
+        <aside class="sidebar" aria-label="章节热力图">
+          <div class="meter-panel">
+            <div class="meter-top">
+              <span>薄弱章节</span>
+              <strong id="hotCount">0</strong>
+            </div>
+            <p class="meter-tip">颜色越红，本章错题越多。</p>
+          </div>
+          <nav class="chapter-radar" id="chapterRadar" aria-label="9 章热力图"></nav>
+        </aside>
+
+        <!-- 主区：当前任务卡 + 底栏 -->
+        <main class="stage">
+          <article class="task-card" id="taskCard" aria-live="polite">
+            <!-- 由 JS 注入任务内容 -->
+          </article>
+
+          <nav class="task-nav" aria-label="任务步骤导航">
+            <button class="icon-btn" id="prevTaskBtn" type="button" aria-label="上一步">‹</button>
+            <span id="taskProgress">1 / 1</span>
+            <button class="icon-btn" id="nextTaskBtn" type="button" aria-label="下一步">›</button>
+          </nav>
+        </main>
+      </div>
+
+      <!-- 召回提示：错题 / 模拟测验被自动弹出时 -->
+      <div class="recall-toast" id="recallToast" hidden role="status" aria-live="assertive"></div>
+    </div>
+
+    <script src="script.js"></script>
+  </body>
+</html>
